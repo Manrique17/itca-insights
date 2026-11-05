@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres <<-EOSQL
+	CREATE DATABASE itca_oltp;
+	CREATE DATABASE itca_dw;
+	CREATE DATABASE itca_portal;
+
+	CREATE ROLE dw_reader WITH LOGIN PASSWORD '${DW_READER_PASSWORD}';
+	REVOKE CONNECT ON DATABASE itca_oltp FROM PUBLIC;
+	REVOKE CONNECT ON DATABASE itca_portal FROM PUBLIC;
+	GRANT CONNECT ON DATABASE itca_dw TO dw_reader;
+EOSQL

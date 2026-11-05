@@ -1,0 +1,25 @@
+name: itca-insights
+
+services:
+  db:
+    image: postgres:16.4-alpine
+    container_name: itca-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-itca}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-itca_secret}
+      POSTGRES_DB: postgres
+      DW_READER_PASSWORD: ${DW_READER_PASSWORD:-dw_reader_secret}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+      - ./database:/database:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
