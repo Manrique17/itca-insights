@@ -36,5 +36,19 @@ services:
       - ./database:/database:ro
     restart: "no"
 
+  etl:
+    build: ./etl
+    container_name: itca-etl
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    environment:
+      OLTP_URL: postgresql+psycopg://${POSTGRES_USER:-itca}:${POSTGRES_PASSWORD:-itca_secret}@db:5432/itca_oltp
+      DW_URL: postgresql+psycopg://${POSTGRES_USER:-itca}:${POSTGRES_PASSWORD:-itca_secret}@db:5432/itca_dw
+      CSV_PATH: /data/historical_periods.csv
+    volumes:
+      - ./etl/data:/data:ro
+    restart: "no"
+
 volumes:
   pgdata:
