@@ -16,10 +16,25 @@ services:
       - ./database/init:/docker-entrypoint-initdb.d:ro
       - ./database:/database:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  seed:
+    build: ./database/generator
+    container_name: itca-seed
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-itca}:${POSTGRES_PASSWORD:-itca_secret}@db:5432/itca_oltp
+      TEST_ADMIN_URL: postgresql://${POSTGRES_USER:-itca}:${POSTGRES_PASSWORD:-itca_secret}@db:5432/postgres
+      CSV_PATH: /output/historical_periods.csv
+    volumes:
+      - ./etl/data:/output
+      - ./database:/database:ro
+    restart: "no"
 
 volumes:
   pgdata:
