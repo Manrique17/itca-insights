@@ -4,7 +4,7 @@ OFFERING_KEYS = ["career_code", "campus_code", "modality", "shift"]
 
 
 def cohort_dropout_rate(students):
-    grouped = students.groupby(["admission_period", "career_code", "campus_code"])["outcome"]
+    grouped = students.groupby(["admission_period"] + OFFERING_KEYS)["outcome"]
     result = pd.DataFrame({
         "cohort_size": grouped.size(),
         "dropouts": grouped.apply(lambda s: (s == "dropped_out").sum()),

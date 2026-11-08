@@ -11,6 +11,8 @@ def test_cohort_dropout_rate():
         "admission_period": ["2023-I"] * 4,
         "career_code": ["TDS"] * 4,
         "campus_code": ["STE"] * 4,
+        "modality": ["in_person"] * 4,
+        "shift": ["morning"] * 4,
         "outcome": ["dropped_out", "graduated", "active", "undetermined"],
     })
     result = cohort_dropout_rate(students).iloc[0]
