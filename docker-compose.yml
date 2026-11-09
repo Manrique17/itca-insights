@@ -46,6 +46,7 @@ services:
       OLTP_URL: postgresql+psycopg://${POSTGRES_USER:-itca}:${POSTGRES_PASSWORD:-itca_secret}@db:5432/itca_oltp
       DW_URL: postgresql+psycopg://${POSTGRES_USER:-itca}:${POSTGRES_PASSWORD:-itca_secret}@db:5432/itca_dw
       CSV_PATH: /data/historical_periods.csv
+      DW_READER_PASSWORD: ${DW_READER_PASSWORD:-dw_reader_secret}
     volumes:
       - ./etl/data:/data:ro
     restart: "no"

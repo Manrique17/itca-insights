@@ -8,6 +8,7 @@ from itca_etl.transform import age_band, pseudonymize
 SQL_DIR = Path(__file__).parent / "sql"
 OLTP_FIRST_YEAR = 2023
 CAMPUS_MODALITY = ["campus_code", "modality", "shift"]
+CUBE_VIEWS = ["olap.cube_enrollment", "olap.cube_performance"]
 
 TRUNCATE_ORDER = [
     "olap.ind_cohort_dropout", "olap.ind_module_failure", "olap.ind_enrollment_variation",
@@ -169,4 +170,14 @@ def load_warehouse(engine, oltp, unified, indicators, salt):
         keys = _keys(conn, unified, salt)
         rows.update(load_facts(conn, unified, keys))
         rows.update({table: _append(conn, df, table) for table, df in _indicator_frames(indicators, keys).items()})
+        rows.update(refresh_cube(conn))
+    return rows
+
+
+def refresh_cube(conn):
+    run_sql_file(conn, "olap.sql")
+    rows = {}
+    for view in CUBE_VIEWS:
+        conn.execute(text(f"REFRESH MATERIALIZED VIEW {view}"))
+        rows[view] = conn.execute(text(f"SELECT count(*) FROM {view}")).scalar_one()
     return rows
