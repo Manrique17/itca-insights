@@ -8,6 +8,7 @@ from itca_etl.db import connect
 from itca_etl.extract import extract_historical, extract_oltp
 from itca_etl.indicators import cohort_dropout_rate, enrollment_variation, module_failure_rate
 from itca_etl.load import load_warehouse
+from itca_etl.mining import bottleneck_modules, early_failure_correlation, risk_segments, student_features
 from itca_etl.transform import clean_historical, flag_dropouts, unify
 
 
@@ -45,7 +46,13 @@ def run(settings):
             "module_failure": module_failure_rate(unified.module_records),
             "enrollment_variation": enrollment_variation(unified.enrollments),
         }
-        rows = load_warehouse(dw, oltp, unified, indicators, settings.pseudonym_salt)
+        features = student_features(unified)
+        mining = {
+            "risk": risk_segments(features),
+            "correlation": early_failure_correlation(features),
+            "bottleneck": bottleneck_modules(unified),
+        }
+        rows = load_warehouse(dw, oltp, unified, indicators, mining, settings.pseudonym_salt)
         rows["quarantined_grades"] = len(rejected)
     except Exception as exc:
         _finish_run(dw, run_id, "failed", error=str(exc))

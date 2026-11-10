@@ -11,6 +11,7 @@ CAMPUS_MODALITY = ["campus_code", "modality", "shift"]
 CUBE_VIEWS = ["olap.cube_enrollment", "olap.cube_performance"]
 
 TRUNCATE_ORDER = [
+    "mining.student_risk_segment", "mining.early_failure_correlation", "mining.bottleneck_module",
     "olap.ind_cohort_dropout", "olap.ind_module_failure", "olap.ind_enrollment_variation",
     "mart_enrollment.fact_enrollment", "mart_performance.fact_performance",
     "dw.dim_student", "dw.dim_time", "dw.dim_career", "dw.dim_campus_modality", "dw.dim_module",
@@ -160,10 +161,41 @@ def load_facts(conn, unified, keys):
     }
 
 
-def load_warehouse(engine, oltp, unified, indicators, salt):
+def _mining_frames(oltp, mining, keys):
+    period_of_sequence = oltp.periods.set_index("sequence")["period_code"]
+    risk = mining["risk"]
+    correlation = mining["correlation"]
+    bottleneck = mining["bottleneck"]
+    return {
+        "mining.student_risk_segment": pd.DataFrame({
+            "student_key": risk["student_code"].map(keys["student"]),
+            "career_key": risk["career_code"].map(keys["career"]),
+            "campus_modality_key": _campus_modality_keys(risk, keys),
+            "last_time_key": risk["last_sequence"].map(period_of_sequence).map(keys["time"]),
+            "outcome": risk["outcome"],
+            "early_failures": risk["early_failures"],
+            "failed_first_two": risk["failed_first_two"],
+            "failed_modules": risk["failed_modules"],
+            "withdrawals": risk["withdrawals"],
+            "avg_grade": risk["avg_grade"],
+            "risk_segment": risk["risk_segment"],
+            "rules_triggered": risk["rules_triggered"],
+        }),
+        "mining.early_failure_correlation": correlation.assign(
+            career_key=correlation["career_code"].map(keys["career"]).astype("Int64"),
+        ).drop(columns="career_code").round(4),
+        "mining.bottleneck_module": bottleneck.assign(
+            module_key=bottleneck["module_code"].map(keys["module"]),
+            career_key=bottleneck["career_code"].map(keys["career"]),
+        ).drop(columns=["module_code", "career_code"]).round(4),
+    }
+
+
+def load_warehouse(engine, oltp, unified, indicators, mining, salt):
     # Truncate-and-reload in a single transaction: a failure leaves the previous load untouched.
     with engine.begin() as conn:
         run_sql_file(conn, "indicators.sql")
+        run_sql_file(conn, "mining.sql")
         conn.execute(text(f"TRUNCATE {', '.join(TRUNCATE_ORDER)} RESTART IDENTITY CASCADE"))
 
         rows = {table: _append(conn, df, table) for table, df in _dimension_frames(oltp, unified, salt).items()}
@@ -171,6 +203,7 @@ def load_warehouse(engine, oltp, unified, indicators, salt):
         rows.update(load_facts(conn, unified, keys))
         rows.update({table: _append(conn, df, table) for table, df in _indicator_frames(indicators, keys).items()})
         rows.update(refresh_cube(conn))
+        rows.update({table: _append(conn, df, table) for table, df in _mining_frames(oltp, mining, keys).items()})
     return rows
 
 
