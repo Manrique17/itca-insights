@@ -51,5 +51,41 @@ services:
       - ./etl/data:/data:ro
     restart: "no"
 
+  api:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile
+    container_name: itca-api
+    depends_on:
+      etl:
+        condition: service_completed_successfully
+    environment:
+      APP_NAME: "ITCA Insights"
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8000
+      FRONTEND_URL: http://localhost:5173
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: itca_portal
+      DB_USERNAME: ${POSTGRES_USER:-itca}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-itca_secret}
+      DW_DB_HOST: db
+      DW_DB_PORT: 5432
+      DW_DB_DATABASE: itca_dw
+      DW_DB_USERNAME: dw_reader
+      DW_DB_PASSWORD: ${DW_READER_PASSWORD:-dw_reader_secret}
+      SESSION_DRIVER: array
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/var/www/html
+      - api_vendor:/var/www/html/vendor
+
 volumes:
   pgdata:
+  api_vendor:
