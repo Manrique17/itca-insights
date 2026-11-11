@@ -4,7 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 
 const props = defineProps({
   role: { type: String, default: null },
+  userName: { type: String, default: '' },
+  roleLabel: { type: String, default: '' },
 })
+
+defineEmits(['logout'])
 
 const router = useRouter()
 const route = useRoute()
@@ -44,14 +48,20 @@ watch(() => route.fullPath, () => {
     </header>
 
     <nav id="primary-nav" class="nav" :class="{ open: menuOpen }" aria-label="Secciones del portal">
-      <ul>
-        <li v-for="item in navItems" :key="item.name">
-          <RouterLink :to="{ name: item.name }" class="nav-link" exact-active-class="active">
-            {{ item.label }}
-          </RouterLink>
-        </li>
-      </ul>
-      <slot name="nav-footer" />
+      <div class="nav-inner">
+        <ul>
+          <li v-for="item in navItems" :key="item.name">
+            <RouterLink :to="{ name: item.name }" class="nav-link" exact-active-class="active">
+              {{ item.label }}
+            </RouterLink>
+          </li>
+        </ul>
+        <div v-if="userName" class="session">
+          <p class="session-name">{{ userName }}</p>
+          <p class="session-role">{{ roleLabel }}</p>
+          <button type="button" class="session-logout" @click="$emit('logout')">Cerrar sesión</button>
+        </div>
+      </div>
     </nav>
 
     <main id="main-content" class="content" tabindex="-1">
@@ -169,8 +179,43 @@ watch(() => route.fullPath, () => {
   transition: grid-template-rows var(--duration-base) var(--ease-out);
 }
 
-.nav > * {
+.nav-inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   overflow: hidden;
+}
+
+.session {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-rule);
+}
+
+.session-name {
+  font-weight: 650;
+  font-size: var(--text-sm);
+}
+
+.session-role {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.session-logout {
+  justify-self: start;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.session-logout:hover {
+  border-color: var(--color-ink);
 }
 
 .nav.open {
