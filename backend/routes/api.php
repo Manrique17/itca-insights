@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DropoutController;
+use App\Http\Controllers\EnrollmentTrendController;
 use App\Http\Controllers\FiltersController;
 use App\Http\Controllers\SummaryController;
 use Illuminate\Support\Facades\Route;
@@ -13,4 +15,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/filters', FiltersController::class);
     Route::get('/summary', SummaryController::class);
+    Route::get('/enrollment/trends', EnrollmentTrendController::class);
+    Route::get('/dropout', DropoutController::class);
 });
