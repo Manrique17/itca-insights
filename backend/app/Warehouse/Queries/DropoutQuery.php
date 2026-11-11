@@ -60,7 +60,7 @@ class DropoutQuery
                 .'sum(i.graduates) AS graduates, sum(i.active_students) AS active_students');
     }
 
-    private function byCohort(Scope $scope): Collection
+    public function byCohort(Scope $scope): Collection
     {
         return $this->cohorts($scope)
             ->addSelect('t.period_code', 't.sequence')
@@ -73,7 +73,7 @@ class DropoutQuery
             ]);
     }
 
-    private function grouped(Scope $scope, string $column, string $key, ?string $labelColumn = null): Collection
+    public function grouped(Scope $scope, string $column, string $key, ?string $labelColumn = null): Collection
     {
         $query = $this->cohorts($scope)->addSelect("$column AS code")->groupBy($column)->orderBy($column);
         if ($labelColumn) {

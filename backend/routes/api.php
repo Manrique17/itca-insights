@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\AlertsController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CareerController;
+use App\Http\Controllers\ComparisonController;
 use App\Http\Controllers\DropoutController;
 use App\Http\Controllers\EnrollmentTrendController;
 use App\Http\Controllers\FiltersController;
@@ -17,4 +20,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/summary', SummaryController::class);
     Route::get('/enrollment/trends', EnrollmentTrendController::class);
     Route::get('/dropout', DropoutController::class);
+    Route::get('/careers/{code}', [CareerController::class, 'show']);
+    Route::get('/alerts', AlertsController::class);
+
+    Route::get('/institutional/comparison', ComparisonController::class)->middleware('role:direction');
 });

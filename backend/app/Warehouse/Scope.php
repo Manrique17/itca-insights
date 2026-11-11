@@ -25,6 +25,11 @@ final readonly class Scope
         return new self($period, $this->career, $this->campus, $this->modality, $this->shift);
     }
 
+    public function withCareer(?string $career): self
+    {
+        return new self($this->period, $career, $this->campus, $this->modality, $this->shift);
+    }
+
     /** @return array<string, string> cube column => value, only for active filters */
     public function columns(): array
     {

@@ -14,6 +14,7 @@ class SummaryQuery
         private readonly Catalog $catalog,
         private readonly EnrollmentCube $enrollment,
         private readonly PerformanceCube $performance,
+        private readonly RiskQuery $risk,
     ) {}
 
     public function get(Scope $scope): array
@@ -41,23 +42,9 @@ class SummaryQuery
             'dropout_rate' => $period->dropout_determinable && $current ? (float) $current->dropout_rate : null,
             'failure_rate' => $graded ? (float) $graded->failure_rate : null,
             'avg_grade' => $graded ? (float) $graded->avg_grade : null,
-            'high_risk_active_students' => $this->highRiskActiveStudents($scope),
+            'high_risk_active_students' => $this->risk->highRiskCount($scope),
             'bottleneck_modules' => $this->bottleneckModules($scope),
         ];
-    }
-
-    private function highRiskActiveStudents(Scope $scope): int
-    {
-        return DB::connection('dw')->table('mining.student_risk_segment as r')
-            ->join('dw.dim_career as c', 'c.career_key', '=', 'r.career_key')
-            ->join('dw.dim_campus_modality as cm', 'cm.campus_modality_key', '=', 'r.campus_modality_key')
-            ->where('r.outcome', 'active')
-            ->where('r.risk_segment', 'high')
-            ->when($scope->career, fn ($q, $v) => $q->where('c.career_code', $v))
-            ->when($scope->campus, fn ($q, $v) => $q->where('cm.campus_code', $v))
-            ->when($scope->modality, fn ($q, $v) => $q->where('cm.modality', $v))
-            ->when($scope->shift, fn ($q, $v) => $q->where('cm.shift', $v))
-            ->count();
     }
 
     private function bottleneckModules(Scope $scope): int
