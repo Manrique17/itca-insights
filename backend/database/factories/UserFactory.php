@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -30,7 +31,22 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => Role::Direction,
         ];
+    }
+
+    public function direction(): static
+    {
+        return $this->state(fn () => ['role' => Role::Direction, 'career_code' => null, 'campus_code' => null]);
+    }
+
+    public function coordination(string $careerCode, string $campusCode): static
+    {
+        return $this->state(fn () => [
+            'role' => Role::Coordination,
+            'career_code' => $careerCode,
+            'campus_code' => $campusCode,
+        ]);
     }
 
     /**
