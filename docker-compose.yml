@@ -86,6 +86,23 @@ services:
       - ./backend:/var/www/html
       - api_vendor:/var/www/html/vendor
 
+  frontend:
+    image: node:22-alpine
+    container_name: itca-frontend
+    working_dir: /app
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"
+    depends_on:
+      - api
+    environment:
+      VITE_API_PROXY_TARGET: http://api:8000
+      VITE_USE_POLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+
 volumes:
   pgdata:
   api_vendor:
+  frontend_node_modules:
