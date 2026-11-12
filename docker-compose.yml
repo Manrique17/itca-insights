@@ -10,7 +10,7 @@ services:
       POSTGRES_DB: postgres
       DW_READER_PASSWORD: ${DW_READER_PASSWORD:-dw_reader_secret}
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./database/init:/docker-entrypoint-initdb.d:ro
@@ -19,8 +19,10 @@ services:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d postgres"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+    restart: unless-stopped
 
+  # One-off: generates the synthetic OLTP data and the historical CSV (skips if already seeded).
   seed:
     build: ./database/generator
     container_name: itca-seed
@@ -36,6 +38,7 @@ services:
       - ./database:/database:ro
     restart: "no"
 
+  # One-off: full ETL (extract, transform, load, OLAP refresh, mining). Re-run with `docker compose run --rm etl`.
   etl:
     build: ./etl
     container_name: itca-etl
@@ -63,8 +66,8 @@ services:
       APP_NAME: "ITCA Insights"
       APP_ENV: local
       APP_DEBUG: "true"
-      APP_URL: http://localhost:8000
-      FRONTEND_URL: http://localhost:5173
+      APP_URL: http://localhost:${API_PORT:-8000}
+      FRONTEND_URL: http://localhost:${FRONTEND_PORT:-5173}
       LOG_CHANNEL: stderr
       DB_CONNECTION: pgsql
       DB_HOST: db
@@ -81,10 +84,17 @@ services:
       CACHE_STORE: file
       QUEUE_CONNECTION: sync
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     volumes:
       - ./backend:/var/www/html
       - api_vendor:/var/www/html/vendor
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
 
   frontend:
     image: node:22-alpine
@@ -92,15 +102,23 @@ services:
     working_dir: /app
     command: sh -c "npm install --no-audit --no-fund && npm run dev"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     environment:
       VITE_API_PROXY_TARGET: http://api:8000
       VITE_USE_POLLING: "true"
     ports:
-      - "5173:5173"
+      - "${FRONTEND_PORT:-5173}:5173"
     volumes:
       - ./frontend:/app
       - frontend_node_modules:/app/node_modules
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
 
 volumes:
   pgdata:
