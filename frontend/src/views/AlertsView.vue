@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import IndicatorCard from '@/components/IndicatorCard.vue'
@@ -7,6 +7,7 @@ import AlertCard from '@/components/AlertCard.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import { fetchAlerts } from '@/services/dashboardService'
+import { useDashboardData } from '@/composables/useDashboardData'
 import { useAuthStore } from '@/stores/auth'
 import { useFiltersStore } from '@/stores/filters'
 import { formatValue } from '@/utils/format'
@@ -15,29 +16,10 @@ import { RULE_LABELS, labelFor } from '@/utils/labels'
 const auth = useAuthStore()
 const filters = useFiltersStore()
 
-const alerts = ref(null)
-const updatedAt = ref('')
-const loading = ref(true)
-const error = ref('')
-
-async function load() {
-  loading.value = true
-  error.value = ''
-  try {
-    await filters.ensureOptions()
-    const { period, ...params } = filters.queryParams
-    const response = await fetchAlerts(params)
-    alerts.value = response.data
-    updatedAt.value = response.meta.data_updated_at
-  } catch (e) {
-    error.value = e.userMessage ?? 'No se pudieron cargar las alertas.'
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(load)
-watch(() => filters.queryParams, load, { deep: true })
+const { data: alerts, loading, error, updatedAt, reload } = useDashboardData(
+  ({ period, ...params }) => fetchAlerts(params),
+  { fallbackMessage: 'No se pudieron cargar las alertas.' },
+)
 
 const correlation = computed(() => alerts.value?.correlation)
 const pct = (value) => formatValue(value, 'percent')
@@ -59,7 +41,7 @@ const pct = (value) => formatValue(value, 'percent')
     />
 
     <LoadingState v-if="loading && !alerts" label="Cargando alertas" />
-    <ErrorState v-else-if="error" :message="error" @retry="load" />
+    <ErrorState v-else-if="error" :message="error" @retry="reload" />
 
     <div v-else-if="alerts" class="page-body" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <AlertCard

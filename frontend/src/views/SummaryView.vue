@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
@@ -9,6 +9,7 @@ import AlertCard from '@/components/AlertCard.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import { fetchDropout, fetchEnrollmentTrends, fetchSummary } from '@/services/dashboardService'
+import { useDashboardData } from '@/composables/useDashboardData'
 import { useAuthStore } from '@/stores/auth'
 import { useFiltersStore } from '@/stores/filters'
 
@@ -16,37 +17,29 @@ const router = useRouter()
 const auth = useAuthStore()
 const filters = useFiltersStore()
 
-const summary = ref(null)
-const trend = ref([])
-const dropoutByCareer = ref([])
-const updatedAt = ref('')
-const loading = ref(true)
-const error = ref('')
-
-async function load() {
-  loading.value = true
-  error.value = ''
-  try {
-    await filters.ensureOptions()
-    const { period, ...history } = filters.queryParams
+const { data, loading, error, updatedAt, reload } = useDashboardData(
+  async (params) => {
+    const { period, ...history } = params
     const [summaryResponse, trendResponse, dropoutResponse] = await Promise.all([
-      fetchSummary(filters.queryParams),
+      fetchSummary(params),
       fetchEnrollmentTrends(history),
       fetchDropout(history),
     ])
-    summary.value = summaryResponse.data
-    trend.value = trendResponse.data.total
-    dropoutByCareer.value = dropoutResponse.data.by_career
-    updatedAt.value = summaryResponse.meta.data_updated_at
-  } catch (e) {
-    error.value = e.userMessage ?? 'No se pudo cargar el resumen.'
-  } finally {
-    loading.value = false
-  }
-}
+    return {
+      data: {
+        summary: summaryResponse.data,
+        trend: trendResponse.data.total,
+        dropoutByCareer: dropoutResponse.data.by_career,
+      },
+      meta: summaryResponse.meta,
+    }
+  },
+  { fallbackMessage: 'No se pudo cargar el resumen.' },
+)
 
-onMounted(load)
-watch(() => filters.queryParams, load, { deep: true })
+const summary = computed(() => data.value?.summary ?? null)
+const trend = computed(() => data.value?.trend ?? [])
+const dropoutByCareer = computed(() => data.value?.dropoutByCareer ?? [])
 
 const period = computed(() => summary.value?.period)
 const previousLabel = computed(() => {
@@ -77,7 +70,7 @@ function openCareer({ index }) {
     <FilterBar v-model="filters.selection" :options="filters.options" :locked="auth.lockedFilters" />
 
     <LoadingState v-if="loading && !summary" label="Cargando resumen" :blocks="4" />
-    <ErrorState v-else-if="error" :message="error" @retry="load" />
+    <ErrorState v-else-if="error" :message="error" @retry="reload" />
 
     <div v-else-if="summary" class="page-body" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <section class="page-section" aria-labelledby="kpi-title">

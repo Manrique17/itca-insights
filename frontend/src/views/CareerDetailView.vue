@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import IndicatorCard from '@/components/IndicatorCard.vue'
@@ -8,6 +8,7 @@ import DataTable from '@/components/DataTable.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import { fetchCareer } from '@/services/dashboardService'
+import { useDashboardData } from '@/composables/useDashboardData'
 import { useAuthStore } from '@/stores/auth'
 import { useFiltersStore } from '@/stores/filters'
 
@@ -18,30 +19,10 @@ const props = defineProps({
 const auth = useAuthStore()
 const filters = useFiltersStore()
 
-const detail = ref(null)
-const updatedAt = ref('')
-const loading = ref(true)
-const error = ref('')
-
-async function load() {
-  loading.value = true
-  error.value = ''
-  try {
-    await filters.ensureOptions()
-    const { career, ...params } = filters.queryParams
-    const response = await fetchCareer(props.code, params)
-    detail.value = response.data
-    updatedAt.value = response.meta.data_updated_at
-  } catch (e) {
-    detail.value = null
-    error.value = e.userMessage ?? 'No se pudo cargar la carrera.'
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(load)
-watch([() => props.code, () => filters.queryParams], load, { deep: true })
+const { data: detail, loading, error, updatedAt, reload } = useDashboardData(
+  ({ career, ...params }) => fetchCareer(props.code, params),
+  { sources: [() => props.code], fallbackMessage: 'No se pudo cargar la carrera.' },
+)
 
 const career = computed(() => detail.value?.career)
 const summary = computed(() => detail.value?.summary)
@@ -91,7 +72,7 @@ const cohortColumns = [
     />
 
     <LoadingState v-if="loading && !detail" label="Cargando carrera" :blocks="4" />
-    <ErrorState v-else-if="error" :message="error" @retry="load" />
+    <ErrorState v-else-if="error" :message="error" @retry="reload" />
 
     <div v-else-if="detail" class="page-body" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <div class="ledger">

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
@@ -8,6 +8,7 @@ import DataTable from '@/components/DataTable.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import { fetchDropout } from '@/services/dashboardService'
+import { useDashboardData } from '@/composables/useDashboardData'
 import { useAuthStore } from '@/stores/auth'
 import { useFiltersStore } from '@/stores/filters'
 import { SHIFT_LABELS, labelFor } from '@/utils/labels'
@@ -16,29 +17,10 @@ const router = useRouter()
 const auth = useAuthStore()
 const filters = useFiltersStore()
 
-const dropout = ref(null)
-const updatedAt = ref('')
-const loading = ref(true)
-const error = ref('')
-
-async function load() {
-  loading.value = true
-  error.value = ''
-  try {
-    await filters.ensureOptions()
-    const { period, ...params } = filters.queryParams
-    const response = await fetchDropout(params)
-    dropout.value = response.data
-    updatedAt.value = response.meta.data_updated_at
-  } catch (e) {
-    error.value = e.userMessage ?? 'No se pudo cargar la deserción.'
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(load)
-watch(() => filters.queryParams, load, { deep: true })
+const { data: dropout, loading, error, updatedAt, reload } = useDashboardData(
+  ({ period, ...params }) => fetchDropout(params),
+  { fallbackMessage: 'No se pudo cargar la deserción.' },
+)
 
 const byPeriod = computed(() => dropout.value?.by_period ?? [])
 const byShift = computed(() => dropout.value?.by_shift ?? [])
@@ -74,7 +56,7 @@ const cohortColumns = [
     />
 
     <LoadingState v-if="loading && !dropout" label="Cargando deserción" />
-    <ErrorState v-else-if="error" :message="error" @retry="load" />
+    <ErrorState v-else-if="error" :message="error" @retry="reload" />
 
     <div v-else-if="dropout" class="page-body" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <div class="chart-grid">

@@ -93,6 +93,7 @@ describe('SummaryView', () => {
     const { wrapper } = await mountView(SummaryView)
 
     expect(api.fetchSummary).toHaveBeenCalledWith({ period: '2026-I' })
+    expect(api.fetchSummary).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('Periodo 2026-I')
     expect(wrapper.text()).toContain('695')
     expect(wrapper.text()).toContain('19.9%')
@@ -116,6 +117,30 @@ describe('SummaryView', () => {
     resolve({ data: { ...(await api.fetchSummary.mock.results[0].value).data }, meta })
     await flushPromises()
     expect(wrapper.get('.page-body').classes()).not.toContain('is-refreshing')
+  })
+
+  it('ignores a slow response that arrives after a newer selection', async () => {
+    const { wrapper } = await mountView(SummaryView)
+    const base = (await api.fetchSummary.mock.results[0].value).data
+    let resolveSlow
+    let resolveFast
+    api.fetchSummary
+      .mockReturnValueOnce(new Promise((r) => { resolveSlow = r }))
+      .mockReturnValueOnce(new Promise((r) => { resolveFast = r }))
+
+    const radios = wrapper.findAll('input[type="radio"]')
+    await radios[0].setValue(true)
+    await flushPromises()
+    await radios[1].setValue(true)
+    await flushPromises()
+
+    resolveFast({ data: { ...base, enrollments: 2222 }, meta })
+    await flushPromises()
+    resolveSlow({ data: { ...base, enrollments: 1111 }, meta })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('2,222')
+    expect(wrapper.text()).not.toContain('1,111')
   })
 
   it('shows the error state with a retry when the API fails', async () => {

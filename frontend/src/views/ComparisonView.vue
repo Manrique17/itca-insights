@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
@@ -8,34 +8,16 @@ import DataTable from '@/components/DataTable.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import { fetchComparison } from '@/services/dashboardService'
+import { useDashboardData } from '@/composables/useDashboardData'
 import { useFiltersStore } from '@/stores/filters'
 
 const router = useRouter()
 const filters = useFiltersStore()
 
-const comparison = ref(null)
-const updatedAt = ref('')
-const loading = ref(true)
-const error = ref('')
-
-async function load() {
-  loading.value = true
-  error.value = ''
-  try {
-    await filters.ensureOptions()
-    const { career, campus, ...params } = filters.queryParams
-    const response = await fetchComparison(params)
-    comparison.value = response.data
-    updatedAt.value = response.meta.data_updated_at
-  } catch (e) {
-    error.value = e.userMessage ?? 'No se pudo cargar la comparativa.'
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(load)
-watch(() => filters.queryParams, load, { deep: true })
+const { data: comparison, loading, error, updatedAt, reload } = useDashboardData(
+  ({ career, campus, ...params }) => fetchComparison(params),
+  { fallbackMessage: 'No se pudo cargar la comparativa.' },
+)
 
 const careers = computed(() => comparison.value?.careers ?? [])
 const campuses = computed(() => comparison.value?.campuses ?? [])
@@ -65,7 +47,7 @@ const columns = (key, label) => [
     <FilterBar v-model="filters.selection" :options="filters.options" :fields="['modality', 'shift']" />
 
     <LoadingState v-if="loading && !comparison" label="Cargando comparativa" />
-    <ErrorState v-else-if="error" :message="error" @retry="load" />
+    <ErrorState v-else-if="error" :message="error" @retry="reload" />
 
     <div v-else-if="comparison" class="page-body" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <div class="chart-grid">

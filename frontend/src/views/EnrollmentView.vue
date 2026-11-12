@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import ChartPanel from '@/components/ChartPanel.vue'
@@ -7,6 +7,7 @@ import DataTable from '@/components/DataTable.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import { fetchEnrollmentTrends } from '@/services/dashboardService'
+import { useDashboardData } from '@/composables/useDashboardData'
 import { useAuthStore } from '@/stores/auth'
 import { useFiltersStore } from '@/stores/filters'
 import { MODALITY_LABELS, SHIFT_LABELS, labelFor } from '@/utils/labels'
@@ -23,31 +24,14 @@ const GROUPINGS = [
 ]
 
 const groupBy = ref('')
-const total = ref([])
-const breakdown = ref(null)
-const updatedAt = ref('')
-const loading = ref(true)
-const error = ref('')
 
-async function load() {
-  loading.value = true
-  error.value = ''
-  try {
-    await filters.ensureOptions()
-    const { period, ...params } = filters.queryParams
-    const response = await fetchEnrollmentTrends({ ...params, group_by: groupBy.value || undefined })
-    total.value = response.data.total
-    breakdown.value = response.data.breakdown
-    updatedAt.value = response.meta.data_updated_at
-  } catch (e) {
-    error.value = e.userMessage ?? 'No se pudo cargar la matrícula.'
-  } finally {
-    loading.value = false
-  }
-}
+const { data, loading, error, updatedAt, reload } = useDashboardData(
+  ({ period, ...params }) => fetchEnrollmentTrends({ ...params, group_by: groupBy.value || undefined }),
+  { sources: [groupBy], fallbackMessage: 'No se pudo cargar la matrícula.' },
+)
 
-onMounted(load)
-watch([() => filters.queryParams, groupBy], load, { deep: true })
+const total = computed(() => data.value?.total ?? [])
+const breakdown = computed(() => data.value?.breakdown ?? null)
 
 const labels = computed(() => total.value.map((p) => p.period))
 
@@ -88,7 +72,7 @@ const columns = [
     />
 
     <LoadingState v-if="loading && !total.length" label="Cargando matrícula" />
-    <ErrorState v-else-if="error" :message="error" @retry="load" />
+    <ErrorState v-else-if="error" :message="error" @retry="reload" />
 
     <div v-else class="page-body chart-grid" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <label class="inline-field span-2" for="group-by">
