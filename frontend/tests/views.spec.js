@@ -100,6 +100,24 @@ describe('SummaryView', () => {
     expect(wrapper.text()).toContain('171 estudiantes activos en riesgo alto')
   })
 
+  it('dims the current data while a new selection loads', async () => {
+    const { wrapper } = await mountView(SummaryView)
+    let resolve
+    api.fetchSummary.mockReturnValueOnce(new Promise((r) => { resolve = r }))
+
+    await wrapper.findAll('input[type="radio"]')[0].setValue(true)
+    await flushPromises()
+
+    const body = wrapper.get('.page-body')
+    expect(body.classes()).toContain('is-refreshing')
+    expect(body.attributes('aria-busy')).toBe('true')
+    expect(wrapper.text()).toContain('695')
+
+    resolve({ data: { ...(await api.fetchSummary.mock.results[0].value).data }, meta })
+    await flushPromises()
+    expect(wrapper.get('.page-body').classes()).not.toContain('is-refreshing')
+  })
+
   it('shows the error state with a retry when the API fails', async () => {
     api.fetchSummary.mockRejectedValueOnce({ userMessage: 'No se pudo conectar con el servidor.' })
     const { wrapper } = await mountView(SummaryView)

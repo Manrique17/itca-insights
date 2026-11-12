@@ -90,7 +90,7 @@ const columns = [
     <LoadingState v-if="loading && !total.length" label="Cargando matrícula" />
     <ErrorState v-else-if="error" :message="error" @retry="load" />
 
-    <div v-else class="chart-grid">
+    <div v-else class="page-body chart-grid" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <label class="inline-field span-2" for="group-by">
         Desglosar por
         <select id="group-by" v-model="groupBy">
@@ -107,14 +107,16 @@ const columns = [
         height="20rem"
       />
       <ChartPanel
+        class="span-2"
         title="Variación frente al periodo anterior"
-        description="Crecimiento o caída de la matrícula de un ciclo al siguiente."
+        description="Crecimiento (verde) o caída (rojo) de la matrícula de un ciclo al siguiente."
         type="bar"
         value-format="signed-percent"
         :labels="labels"
-        :datasets="[{ label: 'Variación', data: total.map((p) => p.variation_rate), tone: 'warning' }]"
+        :datasets="[{ label: 'Variación', data: total.map((p) => p.variation_rate), tone: 'retention', negativeTone: 'loss' }]"
       />
       <DataTable
+        class="span-2"
         caption="Detalle por periodo"
         :columns="columns"
         :rows="total"

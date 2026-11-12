@@ -93,7 +93,7 @@ const cohortColumns = [
     <LoadingState v-if="loading && !detail" label="Cargando carrera" :blocks="4" />
     <ErrorState v-else-if="error" :message="error" @retry="load" />
 
-    <template v-else-if="detail">
+    <div v-else-if="detail" class="page-body" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <div class="ledger">
         <IndicatorCard
           label="Matrícula del periodo"
@@ -141,7 +141,7 @@ const cohortColumns = [
       </DataTable>
 
       <DataTable caption="Cohortes de ingreso" :columns="cohortColumns" :rows="detail.cohorts" row-key="cohort" />
-    </template>
+    </div>
   </section>
 </template>
 

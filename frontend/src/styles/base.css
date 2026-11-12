@@ -94,3 +94,14 @@ select {
 .skip-link:focus {
   top: var(--space-4);
 }
+
+/* Route change: a short cross-fade confirms the navigation without delaying the content. */
+.route-enter-active,
+.route-leave-active {
+  transition: opacity var(--duration-fast) ease;
+}
+
+.route-enter-from,
+.route-leave-to {
+  opacity: 0;
+}

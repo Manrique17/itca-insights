@@ -67,7 +67,7 @@ const columns = (key, label) => [
     <LoadingState v-if="loading && !comparison" label="Cargando comparativa" />
     <ErrorState v-else-if="error" :message="error" @retry="load" />
 
-    <template v-else-if="comparison">
+    <div v-else-if="comparison" class="page-body" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <div class="chart-grid">
         <ChartPanel
           title="Deserción por carrera"
@@ -98,6 +98,6 @@ const columns = (key, label) => [
 
       <DataTable caption="Carreras" :columns="columns('career', 'Carrera')" :rows="careers" row-key="career" />
       <DataTable caption="Sedes" :columns="columns('campus', 'Sede')" :rows="campuses" row-key="campus" />
-    </template>
+    </div>
   </section>
 </template>

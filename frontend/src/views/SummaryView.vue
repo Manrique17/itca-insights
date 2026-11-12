@@ -79,7 +79,7 @@ function openCareer({ index }) {
     <LoadingState v-if="loading && !summary" label="Cargando resumen" :blocks="4" />
     <ErrorState v-else-if="error" :message="error" @retry="load" />
 
-    <template v-else-if="summary">
+    <div v-else-if="summary" class="page-body" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <section class="page-section" aria-labelledby="kpi-title">
         <h2 id="kpi-title">Periodo {{ period.code }}{{ period.is_in_progress ? ' (en curso)' : '' }}</h2>
         <div class="ledger">
@@ -158,6 +158,6 @@ function openCareer({ index }) {
           @point-click="openCareer"
         />
       </div>
-    </template>
+    </div>
   </section>
 </template>

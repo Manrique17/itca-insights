@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const props = defineProps({
@@ -22,9 +22,30 @@ const navItems = computed(() =>
     .map((r) => ({ name: r.name, label: r.meta.nav, path: r.path })),
 )
 
-watch(() => route.fullPath, () => {
-  menuOpen.value = false
-})
+const toggleButton = ref(null)
+const mainContent = ref(null)
+
+// After navigating, move focus to the new content so screen readers announce the change.
+watch(
+  () => route.path,
+  async (current, previous) => {
+    menuOpen.value = false
+    if (previous !== undefined && current !== previous) {
+      await nextTick()
+      mainContent.value?.focus({ preventScroll: true })
+    }
+  },
+)
+
+function onKeydown(event) {
+  if (event.key === 'Escape' && menuOpen.value) {
+    menuOpen.value = false
+    toggleButton.value?.focus()
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
@@ -36,6 +57,7 @@ watch(() => route.fullPath, () => {
         <span class="brand-text">ITCA <strong>Insights</strong></span>
       </RouterLink>
       <button
+        ref="toggleButton"
         class="menu-toggle"
         type="button"
         aria-controls="primary-nav"
@@ -64,7 +86,7 @@ watch(() => route.fullPath, () => {
       </div>
     </nav>
 
-    <main id="main-content" class="content" tabindex="-1">
+    <main id="main-content" ref="mainContent" class="content" tabindex="-1">
       <slot />
     </main>
 

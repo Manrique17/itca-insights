@@ -61,7 +61,7 @@ const pct = (value) => formatValue(value, 'percent')
     <LoadingState v-if="loading && !alerts" label="Cargando alertas" />
     <ErrorState v-else-if="error" :message="error" @retry="load" />
 
-    <template v-else-if="alerts">
+    <div v-else-if="alerts" class="page-body" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <AlertCard
         v-if="correlation"
         severity="info"
@@ -128,7 +128,7 @@ const pct = (value) => formatValue(value, 'percent')
           </AlertCard>
         </div>
       </section>
-    </template>
+    </div>
   </section>
 </template>
 

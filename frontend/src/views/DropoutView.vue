@@ -76,7 +76,7 @@ const cohortColumns = [
     <LoadingState v-if="loading && !dropout" label="Cargando deserción" />
     <ErrorState v-else-if="error" :message="error" @retry="load" />
 
-    <template v-else-if="dropout">
+    <div v-else-if="dropout" class="page-body" :class="{ 'is-refreshing': loading }" :aria-busy="loading ? 'true' : 'false'">
       <div class="chart-grid">
         <ChartPanel
           class="span-2"
@@ -115,6 +115,6 @@ const cohortColumns = [
         :rows="dropout.by_cohort"
         row-key="cohort"
       />
-    </template>
+    </div>
   </section>
 </template>

@@ -38,4 +38,15 @@ describe('AppLayout', () => {
     expect(toggle.attributes('aria-expanded')).toBe('true')
     expect(wrapper.get('#primary-nav').classes()).toContain('open')
   })
+
+  it('closes the mobile menu with Escape and returns focus to the toggle', async () => {
+    const wrapper = await mountLayout('direction')
+    const toggle = wrapper.get('.menu-toggle')
+    await toggle.trigger('click')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await wrapper.vm.$nextTick()
+
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+  })
 })

@@ -168,6 +168,13 @@ describe('ChartPanel', () => {
     expect(lastChartProps.data.datasets[0].backgroundColor).toBe('#2f6f73')
   })
 
+  it('paints negative values with the negative tone', () => {
+    mount(ChartPanel, {
+      props: { ...props, datasets: [{ label: 'Variación', data: [0.05, -0.02], tone: 'retention', negativeTone: 'loss' }] },
+    })
+    expect(lastChartProps.data.datasets[0].backgroundColor).toEqual(['#2f6f73', '#a6372e'])
+  })
+
   it('emits the clicked point', () => {
     const wrapper = mount(ChartPanel, { props })
     lastChartProps.options.onClick({}, [{ index: 1, datasetIndex: 0 }])

@@ -34,7 +34,11 @@ watch(
     :role-label="auth.roleLabel"
     @logout="signOut"
   >
-    <RouterView />
+    <RouterView v-slot="{ Component, route: current }">
+      <Transition name="route" mode="out-in">
+        <component :is="Component" :key="current.path" />
+      </Transition>
+    </RouterView>
   </AppLayout>
   <RouterView v-else />
 </template>

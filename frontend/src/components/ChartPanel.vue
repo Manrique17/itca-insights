@@ -13,7 +13,7 @@ import {
 } from 'chart.js'
 import { Bar, Line } from 'vue-chartjs'
 import { formatValue } from '@/utils/format'
-import { FONT_FAMILY, GRID_COLOR, INK_MUTED, colorFor, wrapLabel } from '@/utils/chartTheme'
+import { FONT_FAMILY, GRID_COLOR, INK_MUTED, TONES, colorFor, wrapLabel } from '@/utils/chartTheme'
 
 ChartJS.register(BarElement, CategoryScale, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip)
 
@@ -43,11 +43,15 @@ const chartData = computed(() => ({
   labels: props.horizontal ? props.labels.map((label) => wrapLabel(label)) : props.labels,
   datasets: props.datasets.map((dataset, index) => {
     const color = colorFor(dataset, index)
+    // Bars below zero can take their own tone, e.g. an enrollment drop shown as a loss.
+    const barColor = dataset.negativeTone
+      ? dataset.data.map((value) => (value < 0 ? TONES[dataset.negativeTone] : color))
+      : color
     return {
       label: dataset.label,
       data: dataset.data,
-      borderColor: color,
-      backgroundColor: props.type === 'bar' ? color : `${color}1f`,
+      borderColor: props.type === 'bar' ? barColor : color,
+      backgroundColor: props.type === 'bar' ? barColor : `${color}1f`,
       borderWidth: 2,
       borderRadius: props.type === 'bar' ? 3 : 0,
       pointRadius: props.type === 'line' ? 3 : 0,
