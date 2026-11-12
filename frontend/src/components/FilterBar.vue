@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { MODALITY_LABELS, SHIFT_LABELS, labelFor } from '@/utils/labels'
 
 const props = defineProps({
@@ -40,13 +40,27 @@ function update(key, value) {
 }
 
 const isLocked = (key) => props.locked.includes(key)
+
+// On narrow screens the ruler scrolls; keep the selected cycle in view (the latest one by default).
+const track = ref(null)
+
+async function revealSelected() {
+  await nextTick()
+  const selected = track.value?.querySelector('.is-selected')
+  if (!selected) return
+  const { offsetLeft, offsetWidth } = selected
+  track.value.scrollLeft = offsetLeft - (track.value.clientWidth - offsetWidth) / 2
+}
+
+onMounted(revealSelected)
+watch(() => [props.modelValue.period, props.options.periods.length], revealSelected)
 </script>
 
 <template>
   <div class="filter-bar">
     <fieldset v-if="showPeriod" class="ruler">
       <legend>Periodo</legend>
-      <div class="ruler-track">
+      <div ref="track" class="ruler-track">
         <div v-for="group in years" :key="group.year" class="ruler-year">
           <span class="ruler-year-label" aria-hidden="true">{{ group.year }}</span>
           <div class="ruler-cycles">
@@ -125,6 +139,7 @@ const isLocked = (key) => props.locked.includes(key)
 }
 
 .ruler-track {
+  position: relative;
   display: flex;
   overflow-x: auto;
   scrollbar-width: thin;
@@ -247,6 +262,7 @@ const isLocked = (key) => props.locked.includes(key)
 .field {
   display: grid;
   gap: var(--space-1);
+  min-width: 0;
 }
 
 .field label {
@@ -255,6 +271,8 @@ const isLocked = (key) => props.locked.includes(key)
 }
 
 select {
+  width: 100%;
+  min-width: 0;
   min-height: 2.75rem;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-rule-strong);

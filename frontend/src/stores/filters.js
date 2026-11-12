@@ -17,32 +17,43 @@ const emptyOptions = () => ({
 
 export const useFiltersStore = defineStore('filters', () => {
   const saved = readJson(STORAGE_KEY) ?? {}
-  const selection = Object.fromEntries(FILTER_KEYS.map((key) => [key, ref(saved[key] ?? null)]))
+  const selectionRefs = Object.fromEntries(FILTER_KEYS.map((key) => [key, ref(saved[key] ?? null)]))
   const options = ref(emptyOptions())
   const loaded = ref(false)
+  let pendingOptions = null
 
   const queryParams = computed(() =>
     Object.fromEntries(
-      FILTER_KEYS.filter((key) => selection[key].value).map((key) => [key, selection[key].value]),
+      FILTER_KEYS.filter((key) => selectionRefs[key].value).map((key) => [key, selectionRefs[key].value]),
     ),
   )
 
   const selectedPeriod = computed(() =>
-    options.value.periods.find((period) => period.code === selection.period.value) ?? null,
+    options.value.periods.find((period) => period.code === selectionRefs.period.value) ?? null,
   )
 
+  const selection = computed({
+    get: () => Object.fromEntries(FILTER_KEYS.map((key) => [key, selectionRefs[key].value])),
+    set: (value) => {
+      FILTER_KEYS.forEach((key) => {
+        selectionRefs[key].value = value[key] || null
+      })
+      persist()
+    },
+  })
+
   function persist() {
-    writeJson(STORAGE_KEY, Object.fromEntries(FILTER_KEYS.map((key) => [key, selection[key].value])))
+    writeJson(STORAGE_KEY, Object.fromEntries(FILTER_KEYS.map((key) => [key, selectionRefs[key].value])))
   }
 
   function setFilter(key, value) {
-    selection[key].value = value || null
+    selectionRefs[key].value = value || null
     persist()
   }
 
   function keepIfAvailable(key, available) {
-    if (selection[key].value && !available.includes(selection[key].value)) {
-      selection[key].value = null
+    if (selectionRefs[key].value && !available.includes(selectionRefs[key].value)) {
+      selectionRefs[key].value = null
     }
   }
 
@@ -57,8 +68,8 @@ export const useFiltersStore = defineStore('filters', () => {
       shifts: data.shifts,
     }
 
-    if (!data.periods.some((period) => period.code === selection.period.value)) {
-      selection.period.value = data.current_period
+    if (!data.periods.some((period) => period.code === selectionRefs.period.value)) {
+      selectionRefs.period.value = data.current_period
     }
     keepIfAvailable('career', data.careers.map((career) => career.code))
     keepIfAvailable('campus', data.campuses.map((campus) => campus.code))
@@ -69,14 +80,33 @@ export const useFiltersStore = defineStore('filters', () => {
     persist()
   }
 
+  function ensureOptions() {
+    if (loaded.value) return Promise.resolve()
+    pendingOptions ??= loadOptions().finally(() => {
+      pendingOptions = null
+    })
+    return pendingOptions
+  }
+
   function reset() {
     FILTER_KEYS.forEach((key) => {
-      selection[key].value = null
+      selectionRefs[key].value = null
     })
     options.value = emptyOptions()
     loaded.value = false
     localStorage.removeItem(STORAGE_KEY)
   }
 
-  return { ...selection, options, loaded, queryParams, selectedPeriod, setFilter, loadOptions, reset }
+  return {
+    ...selectionRefs,
+    selection,
+    options,
+    loaded,
+    queryParams,
+    selectedPeriod,
+    setFilter,
+    loadOptions,
+    ensureOptions,
+    reset,
+  }
 })

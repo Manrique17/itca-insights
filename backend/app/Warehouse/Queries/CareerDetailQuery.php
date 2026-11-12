@@ -27,13 +27,13 @@ class CareerDetailQuery
             'career' => $career,
             'summary' => $this->summary->get($periodScope),
             'trend' => $this->trends->get($scope, null)['total'],
-            'modules' => $this->modules($scope),
+            'modules' => $this->modules($scope->withPeriod(null)),
             'cohorts' => $this->dropout->byCohort($scope->withPeriod(null)),
             'risk' => $this->risk->segmentCounts($scope),
         ];
     }
 
-    /** Failure rate per module across all periods (or the selected one), in curriculum order. */
+    /** Failure rate per module across every graded period, in curriculum order. */
     private function modules(Scope $scope): Collection
     {
         $stats = $this->performance->slice($scope, ['module_code'])->get()->keyBy('module_code');

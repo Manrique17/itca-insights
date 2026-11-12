@@ -17,3 +17,20 @@ export const FONT_FAMILY = "'Public Sans Variable', 'Segoe UI', system-ui, sans-
 export function colorFor(dataset, index) {
   return TONES[dataset.tone] ?? SERIES_SEQUENCE[index % SERIES_SEQUENCE.length]
 }
+
+// Chart.js renders an array label as several lines; long category names are wrapped by words.
+export function wrapLabel(label, maxLength = 22) {
+  if (typeof label !== 'string' || label.length <= maxLength) return label
+  const lines = []
+  let line = ''
+  for (const word of label.split(' ')) {
+    if (line && `${line} ${word}`.length > maxLength) {
+      lines.push(line)
+      line = word
+    } else {
+      line = line ? `${line} ${word}` : word
+    }
+  }
+  if (line) lines.push(line)
+  return lines
+}

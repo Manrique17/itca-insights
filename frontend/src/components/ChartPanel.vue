@@ -13,7 +13,7 @@ import {
 } from 'chart.js'
 import { Bar, Line } from 'vue-chartjs'
 import { formatValue } from '@/utils/format'
-import { FONT_FAMILY, GRID_COLOR, INK_MUTED, colorFor } from '@/utils/chartTheme'
+import { FONT_FAMILY, GRID_COLOR, INK_MUTED, colorFor, wrapLabel } from '@/utils/chartTheme'
 
 ChartJS.register(BarElement, CategoryScale, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip)
 
@@ -33,8 +33,14 @@ const emit = defineEmits(['point-click'])
 
 const chartComponent = computed(() => (props.type === 'bar' ? Bar : Line))
 
+const canvasHeight = computed(() =>
+  props.horizontal
+    ? `max(${props.height}, ${props.labels.length * Math.max(3, props.datasets.length * 2)}rem)`
+    : props.height,
+)
+
 const chartData = computed(() => ({
-  labels: props.labels,
+  labels: props.horizontal ? props.labels.map((label) => wrapLabel(label)) : props.labels,
   datasets: props.datasets.map((dataset, index) => {
     const color = colorFor(dataset, index)
     return {
@@ -59,7 +65,8 @@ const chartOptions = computed(() => {
     grid: { color: GRID_COLOR },
     ticks: { color: INK_MUTED, callback: (value) => formatValue(value, props.valueFormat) },
   }
-  const categoryAxis = { grid: { display: false }, ticks: { color: INK_MUTED } }
+  // Horizontal charts show every category; their height grows with the number of bars instead.
+  const categoryAxis = { grid: { display: false }, ticks: { color: INK_MUTED, autoSkip: !props.horizontal } }
 
   return {
     responsive: true,
@@ -101,7 +108,7 @@ const chartOptions = computed(() => {
       <span class="chart-title">{{ title }}</span>
       <span v-if="description" class="chart-description">{{ description }}</span>
     </figcaption>
-    <div class="chart-canvas" :style="{ height }" role="img" :aria-label="`${title}. Los datos están en la tabla siguiente.`">
+    <div class="chart-canvas" :style="{ height: canvasHeight }" role="img" :aria-label="`${title}. Los datos están en la tabla siguiente.`">
       <component :is="chartComponent" :data="chartData" :options="chartOptions" />
     </div>
     <details class="chart-data">

@@ -60,6 +60,7 @@ class DropoutQuery
                 .'sum(i.graduates) AS graduates, sum(i.active_students) AS active_students');
     }
 
+    /** Cohorts admitted in the last two periods cannot show dropout yet, so their rate is null. */
     public function byCohort(Scope $scope): Collection
     {
         return $this->cohorts($scope)
@@ -67,10 +68,15 @@ class DropoutQuery
             ->groupBy('t.period_code', 't.sequence')
             ->orderBy('t.sequence')
             ->get()
-            ->map(fn ($row) => [
-                'cohort' => $row->period_code,
-                ...$this->rates($row),
-            ]);
+            ->map(function ($row) {
+                $rates = $this->rates($row);
+                if (! $this->catalog->period($row->period_code)->dropout_determinable) {
+                    $rates['dropouts'] = null;
+                    $rates['dropout_rate'] = null;
+                }
+
+                return ['cohort' => $row->period_code, ...$rates];
+            });
     }
 
     public function grouped(Scope $scope, string $column, string $key, ?string $labelColumn = null): Collection

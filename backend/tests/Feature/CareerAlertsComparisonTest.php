@@ -49,6 +49,15 @@ class CareerAlertsComparisonTest extends TestCase
         $this->assertSame('IDS', $data['summary']['career'] ?? 'IDS');
     }
 
+    public function test_career_module_failure_uses_full_history_even_for_an_in_progress_period(): void
+    {
+        $modules = collect($this->actingAs($this->director())->getJson('/api/careers/TDS?period=2026-II')
+            ->assertOk()
+            ->json('data.modules'));
+
+        $this->assertTrue($modules->every(fn ($module) => $module['failure_rate'] !== null && $module['graded'] > 0));
+    }
+
     public function test_unknown_career_returns_404(): void
     {
         $this->actingAs($this->director())->getJson('/api/careers/XYZ')

@@ -25,3 +25,13 @@ export function formatValue(value, format = 'number') {
       return integer.format(value)
   }
 }
+
+const dateTime = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'long', timeStyle: 'short' })
+
+// The API returns PostgreSQL timestamps such as "2026-11-11 03:22:14.37738+00".
+export function formatDateTime(value) {
+  if (!value) return ''
+  const iso = value.replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00')
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? '' : dateTime.format(date)
+}

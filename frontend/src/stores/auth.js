@@ -20,6 +20,8 @@ export const useAuthStore = defineStore('auth', () => {
   const role = computed(() => user.value?.role ?? null)
   const isDirection = computed(() => role.value === 'direction')
   const roleLabel = computed(() => ROLE_LABELS[role.value] ?? '')
+  // Coordination users are pinned to their career and campus by the API; the UI mirrors that.
+  const lockedFilters = computed(() => (isDirection.value ? [] : ['career', 'campus']))
 
   async function login(email, password) {
     const session = await authService.login(email, password)
@@ -45,5 +47,5 @@ export const useAuthStore = defineStore('auth', () => {
     useFiltersStore().reset()
   }
 
-  return { token, user, isAuthenticated, role, isDirection, roleLabel, login, logout, clearSession }
+  return { token, user, isAuthenticated, role, isDirection, roleLabel, lockedFilters, login, logout, clearSession }
 })

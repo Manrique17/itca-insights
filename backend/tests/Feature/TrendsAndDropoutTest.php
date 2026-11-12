@@ -106,6 +106,16 @@ class TrendsAndDropoutTest extends TestCase
         $this->assertSame('2020-I', $byCohort->first()['cohort']);
     }
 
+    public function test_recent_cohorts_report_dropout_as_not_determinable(): void
+    {
+        $byCohort = collect($this->actingAs($this->director())->getJson('/api/dropout')->json('data.by_cohort'))
+            ->keyBy('cohort');
+
+        $this->assertNull($byCohort['2026-II']['dropout_rate']);
+        $this->assertNull($byCohort['2026-I']['dropouts']);
+        $this->assertNotNull($byCohort['2025-II']['dropout_rate']);
+    }
+
     public function test_dropout_by_shift_reflects_evening_risk(): void
     {
         $byShift = collect($this->actingAs($this->director())->getJson('/api/dropout')->json('data.by_shift'))
