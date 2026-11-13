@@ -1,0 +1,56 @@
+:root {
+  --color-ink: #1f2a33;
+  --color-ink-muted: #56636d;
+  --color-paper: #f4f6f5;
+  --color-surface: #ffffff;
+  --color-rule: #d5dad7;
+  --color-rule-strong: #b7bfbb;
+
+  /* Data semantics: red is always loss, ochre a warning, teal enrollment/retention. */
+  --color-loss: #a6372e;
+  --color-loss-soft: #f5e3e1;
+  --color-warning: #c9922b;
+  --color-warning-ink: #7a5414;
+  --color-warning-soft: #f8eedb;
+  --color-retention: #2f6f73;
+  --color-retention-soft: #dfecec;
+
+  --color-brand: var(--color-loss);
+  --color-focus: #1d5fa8;
+
+  --font-family: 'Public Sans Variable', 'Segoe UI', system-ui, sans-serif;
+
+  /* Modular scale, ratio 1.25 from a 1rem base. */
+  --text-xs: 0.8rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.25rem;
+  --text-lg: 1.563rem;
+  --text-xl: 1.953rem;
+  --text-2xl: 2.441rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  --nav-width: 15rem;
+  --content-max: 80rem;
+
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+}

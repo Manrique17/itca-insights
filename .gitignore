@@ -29,6 +29,3 @@ frontend/dist/
 
 # Power BI
 *.pbix.bak
-
-# Local tooling
-.remember/
