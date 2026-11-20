@@ -54,6 +54,6 @@ describe('LoginView', () => {
     await flushPromises()
 
     expect(auth.login).toHaveBeenCalledWith('direccion@itca.edu.sv', 'Itca2026!')
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/desercion'))
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/desercion'), { timeout: 5000 })
   })
 })

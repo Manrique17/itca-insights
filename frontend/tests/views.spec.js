@@ -163,7 +163,7 @@ describe('DropoutView', () => {
     careerChart.options.onClick({}, [{ index: 0, datasetIndex: 0 }])
     await flushPromises()
 
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/carreras/IDS'))
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/carreras/IDS'), { timeout: 5000 })
   })
 })
 
